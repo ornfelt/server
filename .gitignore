@@ -66,6 +66,7 @@ Thumbs.db
 /bin/
 _build
 /build/
+/build_release/
 /install/
 /database/
 
