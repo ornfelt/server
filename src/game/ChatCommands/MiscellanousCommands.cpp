@@ -33,6 +33,7 @@
  * - Misc administrative operations
  */
 
+#include <cstring>
 #include <string>
 #include "Chat.h"
 #include "ObjectMgr.h"
@@ -54,6 +55,12 @@ bool ChatHandler::HandleHelpCommand(char* args)
     }
     else
     {
+        // no command starts with "search", so the word is free
+        if (strncmp(args, "search", 6) == 0 && (!args[6] || args[6] == ' '))
+        {
+            return ShowHelpForSearch(args + 6);
+        }
+
         if (!ShowHelpForCommand(getCommandTable(), args))
         {
             SendSysMessage(LANG_NO_CMD);
@@ -213,6 +220,14 @@ bool ChatHandler::HandlePDumpLoadCommand(char* args)
             return false;
         case DUMP_TOO_MANY_CHARS:
             PSendSysMessage(LANG_ACCOUNT_CHARACTER_LIST_FULL, account_name.c_str(), account_id);
+            SetSentErrorMessage(true);
+            return false;
+        case DUMP_DB_VERSION_MISMATCH:
+            PSendSysMessage("%s was written with a different character database version and can't be loaded.", file);
+            SetSentErrorMessage(true);
+            return false;
+        case DUMP_DB_ERROR:
+            PSendSysMessage("The database rejected %s, no character has been created. See the server log for the SQL error.", file);
             SetSentErrorMessage(true);
             return false;
         default:

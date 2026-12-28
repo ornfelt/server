@@ -617,6 +617,7 @@ ChatCommand* ChatHandler::getCommandTable()
         { "spell_chain",                 SEC_ADMINISTRATOR, true,  &ChatHandler::HandleReloadSpellChainCommand,              "", NULL },
         { "spell_elixir",                SEC_ADMINISTRATOR, true,  &ChatHandler::HandleReloadSpellElixirCommand,             "", NULL },
         { "spell_learn_spell",           SEC_ADMINISTRATOR, true,  &ChatHandler::HandleReloadSpellLearnSpellCommand,         "", NULL },
+        { "spell_linked",                SEC_ADMINISTRATOR, true,  &ChatHandler::HandleReloadSpellLinkedCommand,             "", NULL },
         { "spell_pet_auras",             SEC_ADMINISTRATOR, true,  &ChatHandler::HandleReloadSpellPetAurasCommand,           "", NULL },
         { "spell_proc_event",            SEC_ADMINISTRATOR, true,  &ChatHandler::HandleReloadSpellProcEventCommand,          "", NULL },
         { "spell_proc_item_enchant",     SEC_ADMINISTRATOR, true,  &ChatHandler::HandleReloadSpellProcItemEnchantCommand,    "", NULL },
@@ -869,10 +870,9 @@ ChatCommand* ChatHandler::getCommandTable()
         { "unfreezeplayer", SEC_GAMEMASTER,     true,  &ChatHandler::HandleUnfreezePlayerCommand,      "", NULL },
         { "quit",           SEC_CONSOLE,        true,  &ChatHandler::HandleQuitCommand,                "", NULL },
         { "mmap",           SEC_GAMEMASTER,     false, NULL,                                           "", mmapCommandTable },
-        { "spell_linked",   SEC_ADMINISTRATOR,  true,  &ChatHandler::HandleReloadSpellLinkedCommand,   "", NULL },
 #ifdef ENABLE_PLAYERBOTS
-        { "bot",            SEC_PLAYER,         false, &ChatHandler::HandlePlayerbotCommand,           "", NULL },
-        { "rndbot",         SEC_CONSOLE,        true,  &ChatHandler::HandlePlayerbotConsoleCommand,    "", NULL },
+        { "bot",            SEC_PLAYER,         false, &ChatHandler::HandlePlayerbotCommand,           "Syntax: .bot add/remove $name\nLog playerbots in or out. $name is a character of your account or a random bot of your guild, a comma separated list, or * for all members of your group.", NULL },
+        { "rndbot",         SEC_CONSOLE,        true,  &ChatHandler::HandlePlayerbotConsoleCommand,    "Syntax: .rndbot stats/update/reset/init/refresh\n.rndbot add/remove $name\nManage the random playerbots of the server. The results are written to the server console.", NULL },
         { "ahbot",          SEC_GAMEMASTER,     true,  &ChatHandler::HandleAhBotCommand,               "", NULL },
 #endif
 
@@ -1363,16 +1363,7 @@ void ChatHandler::ExecuteCommand(const char* text)
             {
                 if (!command->Help.empty())
                 {
-                    std::string helpText = command->Help;
-
-                    // Attemp to localize help text if not in CLI mode
-                    if (m_session)
-                    {
-                        int loc_idx = m_session->GetSessionDbLocaleIndex();
-                        sCommandMgr.GetCommandHelpLocaleString(command->Id, loc_idx, &helpText);
-                    }
-
-                    SendSysMessage(helpText.c_str());
+                    SendSysMessage(GetCommandHelp(*command).c_str());
                 }
                 else
                 {
@@ -1403,7 +1394,7 @@ void ChatHandler::ExecuteCommand(const char* text)
             }
 #endif /* ENABLE_ELUNA */
             SendSysMessage(LANG_NO_SUBCMD);
-            ShowHelpForCommand(command->ChildCommands, text);
+            ShowHelpForCommand(command->ChildCommands, text, command->Name);
             SetSentErrorMessage(true);
             break;
         }
