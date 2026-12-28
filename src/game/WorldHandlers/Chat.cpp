@@ -1363,7 +1363,7 @@ void ChatHandler::ExecuteCommand(const char* text)
             {
                 if (!command->Help.empty())
                 {
-                    SendSysMessage(GetCommandHelp(*command).c_str());
+                    SendCommandHelp(*command);
                 }
                 else
                 {

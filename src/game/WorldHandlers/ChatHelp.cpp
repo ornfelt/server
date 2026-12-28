@@ -202,6 +202,15 @@ std::string ChatHandler::GetCommandHelp(ChatCommand const& command)
 }
 
 /**
+ * @brief Sends the help text of a command to the chat window or the console.
+ */
+void ChatHandler::SendCommandHelp(ChatCommand const& command)
+{
+    std::string const helpText = GetCommandHelp(command);
+    SendSysMessage((m_session ? EscapeForChat(helpText) : helpText).c_str());
+}
+
+/**
  * @brief Collects the commands of a table that may be used here, sorted by name.
  *
  * Only for display: the order of the table itself decides which command an abbreviation means.
@@ -444,8 +453,7 @@ bool ChatHandler::ShowHelpForCommand(ChatCommand* table, const char* cmd, char c
 
     if (command && !command->Help.empty())
     {
-        std::string const helpText = GetCommandHelp(*command);
-        SendSysMessage((m_session ? EscapeForChat(helpText) : helpText).c_str());
+        SendCommandHelp(*command);
     }
 
     if (childCommands)

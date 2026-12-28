@@ -241,6 +241,7 @@ class ChatHandler
         void SearchCommands(ChatCommand* table, std::string const& parent, std::wstring const& word, CommandSearchResults& byName, CommandSearchResults& byText);
         std::vector<ChatCommand*> GetSortedCommands(ChatCommand* table);
         std::string GetCommandHelp(ChatCommand const& command);
+        void SendCommandHelp(ChatCommand const& command);
         void ShowCommandLine(std::string const& path, ChatCommand& command);
         ChatCommandSearchResult FindCommand(ChatCommand* table, char const*& text, ChatCommand*& command, ChatCommand** parentCommand = NULL, std::string* cmdNamePtr = NULL, bool allAvailable = false, bool exactlyName = false);
 
