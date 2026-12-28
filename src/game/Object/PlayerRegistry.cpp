@@ -29,8 +29,34 @@
 #include "World.h"
 #include "WorldSession.h"
 
+#ifdef ENABLE_PLAYERBOTS
+#include "playerbot.h"
+#include "RandomPlayerbotMgr.h"
+#endif
+
 #include <cstring>
 
+#ifdef ENABLE_PLAYERBOTS
+/// The random bot manager or the master's manager, whichever has the player in its list; null for a real player.
+static PlayerbotHolder* FindBotHolder(Player* player)
+{
+    PlayerbotAI* ai = player->GetPlayerbotAI();
+    if (!ai)
+    {
+        return nullptr;
+    }
+
+    uint64 const guid = player->GetObjectGuid().GetRawValue();
+    if (sRandomPlayerbotMgr.GetPlayerBot(guid))
+    {
+        return &sRandomPlayerbotMgr;
+    }
+
+    Player* master = ai->GetMaster();
+    PlayerbotMgr* mgr = master ? master->GetPlayerbotMgr() : nullptr;
+    return mgr && mgr->GetPlayerBot(guid) ? mgr : nullptr;
+}
+#endif
 
 Player* PlayerRegistry::Find(ObjectGuid guid, bool inWorld /* = true */) const
 {
@@ -74,6 +100,18 @@ void PlayerRegistry::Kick(ObjectGuid guid) const
     // kick, and would be invisible to the filtered lookup.
     if (Player* player = Find(guid, false))
     {
+#ifdef ENABLE_PLAYERBOTS
+        // A bot leaves through its holder, which takes it off its list and
+        // deletes its session. Logged out below, the holder would go on
+        // updating the deleted player. The save this does is queued before
+        // anything the caller deletes.
+        if (PlayerbotHolder* holder = FindBotHolder(player))
+        {
+            holder->LogoutPlayerBot(guid.GetRawValue());
+            return;
+        }
+#endif
+
         WorldSession* session = player->GetSession();
         session->KickPlayer();          // mark for removal at the next session update
         session->LogoutPlayer(false);   // and log out now rather than waiting for it
